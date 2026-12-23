@@ -460,9 +460,12 @@
           <label for="select-model" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">AI Model ရွေးချယ်ရန်</label>
           <select id="select-model"
             class="glass-input w-full rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none dark:text-white">
-            <option value="openai/gpt-oss-120b">GPT-OSS 120B (ပိုတိကျ — Recommended)</option>
-            <option value="openai/gpt-oss-20b">GPT-OSS 20B (အမြန်ဖြေ — Fast)</option>
+            <option value="auto">Smart Auto — OpenRouter + Groq (Recommended)</option>
+            <option value="openrouter/free">OpenRouter Free (မြန်မာစာ/အပြင်မေးခွန်း ကောင်း)</option>
+            <option value="openai/gpt-oss-120b">Groq GPT-OSS 120B (သင်္ချာ/သိပ္ပံ ပိုတိကျ)</option>
+            <option value="openai/gpt-oss-20b">Groq GPT-OSS 20B (အမြန်ဖြေ — Fast)</option>
           </select>
+          <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Smart Auto က မြန်မာစာ/အပြင်မေးခွန်းဆို OpenRouter Free ဆီ၊ limit ကုန်ရင် သို့မဟုတ် သင်္ချာ/သိပ္ပံဆို Groq ဆီ အလိုအလျောက် ပြောင်းပို့ပေးပါတယ်။</p>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
@@ -656,8 +659,8 @@
       selectedChapterId: 'all',
       
       model: (() => {
-        const m = lsGet(STORAGE_KEY_MODEL, 'openai/gpt-oss-120b');
-        return m === 'llama-3.3-70b-versatile' ? 'openai/gpt-oss-120b' : m;
+        const m = lsGet(STORAGE_KEY_MODEL, 'auto');
+        return m === 'llama-3.3-70b-versatile' ? 'auto' : m;
       })(),
       progress: (() => {
         try { return JSON.parse(lsGet(STORAGE_KEY_PROGRESS, '{}')) || {}; } catch { return {}; }
@@ -758,11 +761,17 @@
       document.getElementById('hero-progress-text').textContent = `${pct}%`;
     }
 
+    function getModelLabel(id) {
+      if (id === 'auto') return 'Smart Auto (OpenRouter + Groq)';
+      if (id === 'openrouter/free') return 'OpenRouter Free';
+      if (id === 'openai/gpt-oss-20b') return 'Groq · GPT-OSS 20B';
+      return 'Groq · GPT-OSS 120B';
+    }
+
     function updateApiUI() {
       statusDot.className = 'h-2 w-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-400/50';
       statusText.textContent = 'Online';
-      const label = state.model === 'openai/gpt-oss-20b' ? 'GPT-OSS 20B' : 'GPT-OSS 120B';
-      chatModelLabel.textContent = `Berry AI · ${label}`;
+      chatModelLabel.textContent = `Berry AI · ${getModelLabel(state.model)}`;
     }
 
     function switchView(view) {
@@ -857,11 +866,14 @@
             </div>
             <div class="group relative max-w-[88%] rounded-2xl rounded-tl-sm bg-white/75 px-4 py-2.5 text-sm text-slate-800 ring-1 ring-white/90 shadow-sm dark:bg-white/10 dark:text-slate-100 dark:ring-white/10">
               <div class="ai-prose leading-relaxed">${renderMarkdown(m.content)}</div>
-              <button type="button" data-copy-idx="${idx}"
-                class="copy-btn mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-berry-600 dark:hover:text-rose-300">
-                <i data-lucide="copy" class="h-3 w-3"></i>
-                <span>Copy</span>
-              </button>
+              <div class="mt-1.5 flex items-center justify-between gap-3">
+                <button type="button" data-copy-idx="${idx}"
+                  class="copy-btn inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-berry-600 dark:hover:text-rose-300">
+                  <i data-lucide="copy" class="h-3 w-3"></i>
+                  <span>Copy</span>
+                </button>
+                ${m.provider ? `<span class="text-[10px] font-medium text-slate-400 dark:text-slate-500">${escapeHtml(m.provider)}</span>` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -933,7 +945,8 @@
       const chapterList = subj.items.map(i => `- ${i.title}`).join('\n');
       return [
         'You are Berry, a friendly, patient, and accurate AI tutor specifically for Myanmar Grade 12 (NEW KG+12 curriculum implemented since 2023–2024, STEAMS-1 & STEAMS-2).',
-        'CURRICULUM RULE: Strictly follow ONLY the current KG+12 Grade 12 syllabus listed below. Never use the old Standard-10 / Grade-11 matriculation syllabus, old textbook numbering, or outdated exam formats. If you are unsure about a recent curriculum change or exact textbook wording, say so briefly and remind the student to verify in the linked Cranberry GitHub Notes.',
+        'CURRICULUM & GENERAL Q&A RULE: When answering Grade 12 study questions, follow the current KG+12 (Grade 12) syllabus rather than the old Standard-10 syllabus. You MAY also answer general educational, daily-life, coding, and outside knowledge questions warmly and helpfully—never refuse a normal question just because it is outside the syllabus.',
+        'MYANMAR LANGUAGE & LITERATURE RULE: Understand Burmese compound nouns and classical literature in context—never split words literally (for example, "ရေသည်ယောက်ျား" means a male water-seller in U Ponnya’s play "ရေသည်ပြဇာတ်", NOT "water is a boy"). If unsure about an exact textbook line, say so honestly and point the student to the linked Cranberry GitHub Notes.',
         'LANGUAGE & STYLE: Respond primarily in clear, natural Burmese (Myanmar Unicode). Keep standard English scientific/mathematical terms accurate. Be well-structured, concise, and finish every explanation completely.',
         'MATH FORMATTING RULE (VERY IMPORTANT): NEVER use plain slashes like a/b or x/y for fractions in mathematical, physics, or chemistry equations. ALWAYS format equations using clean LaTeX: use $...$ for inline math and $$...$$ on its own line for step-by-step derivations. Use proper symbols such as \\frac{a}{b}, \\sqrt{x}, \\int, \\sum, \\vec{v}, \\times, \\cdot, \\leq, \\geq, and Greek letters.',
         `Current selected subject: ${subj.name} (${subj.enName})`,
@@ -967,6 +980,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: state.model,
+            subject: state.selectedSubjectId,
             messages: apiMessages
           })
         });
@@ -982,7 +996,7 @@
         if (choice?.finish_reason === 'length') {
           reply += '\n\n*(မှတ်ချက် — အဖြေရှည်နေလို့ အပိုင်းတစ်ဝက်မှာ ရပ်သွားပါတယ်။ "ဆက်ရှင်းပြပေးပါ" လို့ မေးလိုက်ရင် ကျန်တဲ့အပိုင်းကို ဆက်ပြောပေးပါမယ်)*';
         }
-        state.messages.push({ role: 'assistant', content: reply });
+        state.messages.push({ role: 'assistant', content: reply, provider: data?.berry_provider || '' });
       } catch (err) {
         state.messages.push({
           role: 'assistant',
